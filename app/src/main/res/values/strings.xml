@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SplitMate</string>
+    <string name="app_slogan">Chia tiền nhóm – nhẹ nhàng, công bằng</string>
+    <string name="default_me_name">Tôi</string>
+
+    <!-- Tiêu đề màn hình -->
+    <string name="title_group_list">Nhóm của bạn</string>
+    <string name="title_create_group">Tạo nhóm</string>
+    <string name="title_settings">Cài đặt</string>
+    <string name="title_add_expense">Thêm khoản chi</string>
+    <string name="title_edit_expense">Sửa khoản chi</string>
+    <string name="title_expense_detail">Chi tiết khoản chi</string>
+    <string name="title_settlement">Tổng kết công nợ</string>
+    <string name="title_members">Quản lý thành viên</string>
+
+    <!-- Tab -->
+    <string name="tab_expenses">Khoản chi</string>
+    <string name="tab_balances">Số dư</string>
+    <string name="tab_statistics">Thống kê</string>
+
+    <!-- Hành động -->
+    <string name="action_add">Thêm</string>
+    <string name="action_add_expense">Thêm khoản chi</string>
+    <string name="action_add_member">Thêm thành viên</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_change_receipt">Đổi ảnh</string>
+    <string name="action_confirm">Xác nhận</string>
+    <string name="action_create_group">Tạo nhóm</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_delete_group">Xóa nhóm</string>
+    <string name="action_discard">Bỏ thay đổi</string>
+    <string name="action_edit">Sửa</string>
+    <string name="action_keep_editing">Tiếp tục sửa</string>
+    <string name="action_mark_settled">Đã trả</string>
+    <string name="action_more">Thêm tùy chọn</string>
+    <string name="action_ok">OK</string>
+    <string name="action_pick_receipt">Đính kèm ảnh hóa đơn</string>
+    <string name="action_remind">Nhắc nợ</string>
+    <string name="action_remove_member">Xóa thành viên</string>
+    <string name="action_remove_receipt">Bỏ ảnh</string>
+    <string name="action_rename_group">Sửa thông tin nhóm</string>
+    <string name="action_rename_member">Đổi tên thành viên</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_share_result">Chia sẻ kết quả</string>
+    <string name="action_undo">Hoàn tác</string>
+
+    <!-- Nhãn -->
+    <string name="label_amount">Số tiền</string>
+    <string name="label_category">Danh mục</string>
+    <string name="label_date">Ngày chi: %1$s</string>
+    <string name="label_expense_title">Nội dung khoản chi</string>
+    <string name="label_group_description">Mô tả (tùy chọn)</string>
+    <string name="label_group_name">Tên nhóm</string>
+    <string name="label_member_name">Tên thành viên</string>
+    <string name="label_members">Thành viên</string>
+    <string name="label_my_balance">Số dư của bạn</string>
+    <string name="label_payer">Người trả</string>
+    <string name="label_receipt">Ảnh hóa đơn</string>
+    <string name="label_settlement_history">Lịch sử tất toán</string>
+    <string name="label_split_detail">Phần chia của từng người</string>
+    <string name="label_split_type">Cách chia</string>
+    <string name="label_total_balance">Tổng số dư của bạn</string>
+    <string name="label_total_spent">Tổng chi: %1$s</string>
+    <string name="label_you">bạn</string>
+    <string name="label_your_name">Tên hiển thị của bạn</string>
+
+    <string name="placeholder_expense_title">VD: Tiền homestay</string>
+    <string name="placeholder_group_name">VD: Đà Lạt 4N3Đ, Trọ phòng 302</string>
+
+    <!-- Kiểu chia -->
+    <string name="split_equal">Chia đều</string>
+    <string name="split_percentage">Theo %</string>
+    <string name="split_custom">Số tiền</string>
+    <string name="split_summary_amount">Đã chia %1$s / %2$s</string>
+    <string name="split_summary_percent">Tổng %1$s%% · %2$s / %3$s</string>
+
+    <!-- Thông tin -->
+    <string name="group_card_subtitle">%1$d thành viên · Tổng chi %2$s</string>
+    <string name="balance_detail">Đã trả %1$s · Phải chịu %2$s</string>
+    <string name="status_receive">được nhận</string>
+    <string name="status_owe">phải trả</string>
+    <string name="status_settled">đã cân bằng</string>
+    <string name="hint_you_receive">Bạn đang được người khác nợ</string>
+    <string name="hint_you_owe">Bạn đang nợ người khác</string>
+    <string name="hint_all_settled">Bạn không nợ ai cả</string>
+    <string name="hint_settlement">Xem phương án tất toán với số lần chuyển tiền ít nhất.</string>
+    <string name="detail_payer">Người trả: %1$s</string>
+    <string name="detail_date">Ngày chi: %1$s</string>
+    <string name="detail_split_type">Cách chia: %1$s</string>
+    <string name="filter_all">Tất cả</string>
+    <string name="filter_month">Tháng %1$s</string>
+
+    <!-- Thống kê -->
+    <string name="stat_by_category">Chi tiêu theo danh mục</string>
+    <string name="stat_by_month">Chi tiêu theo tháng</string>
+    <string name="stat_total">Tổng chi</string>
+
+    <!-- Tất toán -->
+    <string name="settlement_intro">Cần %1$d giao dịch để tất toán toàn bộ công nợ. Thanh toán thực tế được thực hiện bên ngoài ứng dụng.</string>
+    <string name="settlement_line">%1$s trả %2$s</string>
+    <string name="settlement_history_line">%1$s đã trả %2$s</string>
+    <string name="confirm_settle_body">Xác nhận %1$s đã trả %2$s số tiền %3$s?</string>
+
+    <!-- Trạng thái trống -->
+    <string name="empty_groups">Chưa có nhóm nào.\nChạm \"Tạo nhóm\" để bắt đầu chia tiền cùng bạn bè.</string>
+    <string name="empty_expenses">Chưa có khoản chi nào.\nChạm + để ghi nhận khoản chi đầu tiên.</string>
+    <string name="empty_filtered">Không có khoản chi phù hợp với bộ lọc.</string>
+    <string name="empty_statistics">Chưa có dữ liệu để thống kê.</string>
+
+    <!-- Hộp thoại xác nhận -->
+    <string name="confirm_delete_expense_title">Xóa khoản chi?</string>
+    <string name="confirm_delete_expense_body">Khoản chi và phần chia liên quan sẽ bị xóa, số dư của nhóm sẽ được tính lại.</string>
+    <string name="confirm_delete_group">Toàn bộ khoản chi và lịch sử tất toán của nhóm sẽ bị xóa. Bạn chắc chắn?</string>
+    <string name="confirm_discard_title">Bỏ thay đổi?</string>
+    <string name="confirm_discard_body">Các thông tin bạn vừa nhập sẽ không được lưu.</string>
+    <string name="confirm_remove_member">Xóa %1$s khỏi nhóm? Chỉ xóa được khi thành viên không còn số dư.</string>
+
+    <!-- Thông báo -->
+    <string name="msg_expense_not_found">Không tìm thấy khoản chi.</string>
+    <string name="msg_no_debts">Mọi người đã thanh toán xong 🎉</string>
+    <string name="msg_reminder_sent">Đã gửi thông báo nhắc nợ</string>
+    <string name="msg_reminder_denied">Chưa được cấp quyền thông báo</string>
+    <string name="msg_saved">Đã lưu</string>
+    <string name="notification_channel_reminder">Nhắc nợ</string>
+    <string name="reminder_title">Nhắc nợ nhóm %1$s</string>
+
+    <string name="about_title">Về SplitMate</string>
+    <string name="about_body">Ứng dụng quản lý &amp; chia sẻ chi tiêu nhóm – Nhóm 10, học phần Phát triển ứng dụng trên thiết bị di động. Dữ liệu được lưu cục bộ bằng SQLite, dùng được khi không có mạng.</string>
+</resources>
