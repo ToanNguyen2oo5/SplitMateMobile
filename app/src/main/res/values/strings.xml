@@ -23,7 +23,6 @@
     <string name="action_add">Thêm</string>
     <string name="action_add_expense">Thêm khoản chi</string>
     <string name="action_add_member">Thêm thành viên</string>
-    <string name="action_back">Quay lại</string>
     <string name="action_cancel">Hủy</string>
     <string name="action_change_receipt">Đổi ảnh</string>
     <string name="action_confirm">Xác nhận</string>
@@ -32,15 +31,13 @@
     <string name="action_delete_group">Xóa nhóm</string>
     <string name="action_discard">Bỏ thay đổi</string>
     <string name="action_edit">Sửa</string>
+    <string name="action_edit_group">Sửa thông tin nhóm</string>
     <string name="action_keep_editing">Tiếp tục sửa</string>
     <string name="action_mark_settled">Đã trả</string>
-    <string name="action_more">Thêm tùy chọn</string>
-    <string name="action_ok">OK</string>
     <string name="action_pick_receipt">Đính kèm ảnh hóa đơn</string>
     <string name="action_remind">Nhắc nợ</string>
     <string name="action_remove_member">Xóa thành viên</string>
     <string name="action_remove_receipt">Bỏ ảnh</string>
-    <string name="action_rename_group">Sửa thông tin nhóm</string>
     <string name="action_rename_member">Đổi tên thành viên</string>
     <string name="action_save">Lưu</string>
     <string name="action_share_result">Chia sẻ kết quả</string>
@@ -63,8 +60,10 @@
     <string name="label_split_type">Cách chia</string>
     <string name="label_total_balance">Tổng số dư của bạn</string>
     <string name="label_total_spent">Tổng chi: %1$s</string>
-    <string name="label_you">bạn</string>
+    <string name="label_you_suffix">%1$s (bạn)</string>
     <string name="label_your_name">Tên hiển thị của bạn</string>
+    <string name="currency_suffix">đ</string>
+    <string name="percent_suffix">%</string>
 
     <string name="placeholder_expense_title">VD: Tiền homestay</string>
     <string name="placeholder_group_name">VD: Đà Lạt 4N3Đ, Trọ phòng 302</string>
@@ -86,6 +85,7 @@
     <string name="hint_you_owe">Bạn đang nợ người khác</string>
     <string name="hint_all_settled">Bạn không nợ ai cả</string>
     <string name="hint_settlement">Xem phương án tất toán với số lần chuyển tiền ít nhất.</string>
+    <string name="expense_subtitle">%1$s đã trả · %2$s</string>
     <string name="detail_payer">Người trả: %1$s</string>
     <string name="detail_date">Ngày chi: %1$s</string>
     <string name="detail_split_type">Cách chia: %1$s</string>
@@ -102,6 +102,8 @@
     <string name="settlement_line">%1$s trả %2$s</string>
     <string name="settlement_history_line">%1$s đã trả %2$s</string>
     <string name="confirm_settle_body">Xác nhận %1$s đã trả %2$s số tiền %3$s?</string>
+    <string name="share_header">💸 SplitMate – Tổng kết công nợ nhóm \"%1$s\"</string>
+    <string name="share_all_settled">Mọi người đã thanh toán xong, không còn khoản nợ nào.</string>
 
     <!-- Trạng thái trống -->
     <string name="empty_groups">Chưa có nhóm nào.\nChạm \"Tạo nhóm\" để bắt đầu chia tiền cùng bạn bè.</string>
@@ -117,12 +119,28 @@
     <string name="confirm_discard_body">Các thông tin bạn vừa nhập sẽ không được lưu.</string>
     <string name="confirm_remove_member">Xóa %1$s khỏi nhóm? Chỉ xóa được khi thành viên không còn số dư.</string>
 
+    <!-- Lỗi kiểm tra dữ liệu -->
+    <string name="error_group_name_required">Vui lòng nhập tên nhóm</string>
+    <string name="error_member_duplicate">Tên \"%1$s\" đã có trong danh sách</string>
+    <string name="error_title_required">Vui lòng nhập nội dung khoản chi</string>
+    <string name="error_invalid_amount">Số tiền phải lớn hơn 0</string>
+    <string name="error_payer_required">Vui lòng chọn người trả</string>
+    <string name="error_no_member">Phải chọn ít nhất một thành viên tham gia</string>
+    <string name="error_negative_value">Giá trị chia không được âm</string>
+    <string name="error_percent_not_100">Tổng tỷ lệ phải bằng 100%</string>
+    <string name="error_total_mismatch">Tổng phần chia phải bằng số tiền khoản chi</string>
+    <string name="error_save_failed">Lưu thất bại, vui lòng thử lại</string>
+    <string name="error_receipt_failed">Không thể lưu ảnh hóa đơn</string>
+    <string name="error_remove_self">Không thể xóa chính bạn khỏi nhóm.</string>
+    <string name="error_remove_has_balance">Thành viên còn số dư khác 0, cần tất toán trước khi xóa.</string>
+    <string name="error_remove_involved">Thành viên đã có trong các khoản chi hoặc giao dịch tất toán của nhóm.</string>
+
     <!-- Thông báo -->
-    <string name="msg_expense_not_found">Không tìm thấy khoản chi.</string>
     <string name="msg_no_debts">Mọi người đã thanh toán xong 🎉</string>
     <string name="msg_reminder_sent">Đã gửi thông báo nhắc nợ</string>
     <string name="msg_reminder_denied">Chưa được cấp quyền thông báo</string>
     <string name="msg_saved">Đã lưu</string>
+    <string name="msg_member_removed">Đã xóa %1$s khỏi nhóm</string>
     <string name="notification_channel_reminder">Nhắc nợ</string>
     <string name="reminder_title">Nhắc nợ nhóm %1$s</string>
 

@@ -25,32 +25,54 @@ Trường CNTT&TT – Đại học Công nghiệp Hà Nội. GVHD: Ths. Lê Nguy
 
 ## Công nghệ
 
-Kotlin · Jetpack Compose · Material Design 3 · Navigation Compose · SQLite (`SQLiteOpenHelper`) ·
-MVVM + Repository Pattern · JUnit 4.
+Java 17 · XML Layout + ViewBinding · Material Components (Material Design 3) · SQLite (`SQLiteOpenHelper`) ·
+MVVM (ViewModel + LiveData) + Repository Pattern · JUnit 4.
 
-## Cấu trúc package
+## Cấu trúc package (chia theo domain)
+
+Mỗi domain (nghiệp vụ) có đủ `model` / `data` / `logic` / `ui` của riêng nó, nên 4 thành viên
+có thể làm song song mà ít đụng file của nhau. Phần dùng chung nằm trong `core`.
 
 ```
 com.nhom10.splitmate
-├── data
-│   ├── local
-│   │   ├── database      # SplitMateDatabase (SQLiteOpenHelper, lược đồ 6 bảng)
-│   │   ├── dao           # GroupDao, MemberDao, ExpenseDao, SettlementDao
-│   │   └── entity        # Lớp ánh xạ bảng SQLite
-│   ├── repository        # SplitMateRepositoryImpl
-│   └── storage           # ImageStorageHelper (lưu ảnh hóa đơn)
-├── domain
-│   ├── model             # Group, Member, Expense, ExpenseSplit, Settlement, DebtSuggestion...
-│   ├── repository        # SplitMateRepository (interface)
-│   └── logic             # SplitCalculator, BalanceCalculator, DebtSimplifier
-├── ui
-│   ├── theme             # Color, Type, Theme (Material 3)
-│   ├── navigation        # Screen, SplitMateNavGraph
-│   ├── components        # MoneyTextField, MemberAvatar, CategoryPieChart, ExpenseItem...
-│   └── screens           # splash, home, creategroup, groupdetail, addexpense,
-│                         # expensedetail, settlement, members, statistics, settings
-└── util                  # CurrencyFormatter, DateUtils, ShareUtils, DebtReminderNotifier
+├── SplitMateApp.java        # Application: khởi tạo CSDL và các Repository
+├── core/                    # Dùng chung cho mọi domain
+│   ├── database/            # SplitMateDatabase (SQLiteOpenHelper, lược đồ 6 bảng), CursorUtils
+│   ├── session/             # CurrentUserManager (người dùng hiện tại)
+│   ├── ui/                  # BaseActivity, ViewModelFactory, UiUtils, TextInputDialog
+│   ├── util/                # CurrencyFormatter, DateUtils, ShareUtils, MoneyTextWatcher
+│   └── AppExecutors.java    # Luồng nền cho thao tác SQLite
+├── group/                   # Domain NHÓM
+│   ├── model/               # Group, GroupSummary
+│   ├── data/                # GroupDao, GroupRepository
+│   └── ui/                  # GroupListActivity, CreateGroupActivity, GroupDetailActivity (+ ViewModel)
+├── member/                  # Domain THÀNH VIÊN
+│   ├── model/               # Member
+│   ├── data/                # MemberDao, MemberRepository
+│   └── ui/                  # MembersActivity, MembersViewModel, MemberAdapter
+├── expense/                 # Domain KHOẢN CHI
+│   ├── model/               # Expense, ExpenseSplit, SplitType, Category
+│   ├── logic/               # SplitCalculator, SplitResult (chia đều / % / số tiền)
+│   ├── data/                # ExpenseDao, ExpenseRepository, ReceiptStorage
+│   └── ui/                  # ExpenseListFragment, AddExpenseActivity, ExpenseDetailActivity (+ ViewModel)
+├── settlement/              # Domain CÔNG NỢ & TẤT TOÁN
+│   ├── model/               # Settlement, SettlementStatus, DebtSuggestion, MemberBalance
+│   ├── logic/               # BalanceCalculator, DebtSimplifier (tối giản công nợ)
+│   ├── data/                # SettlementDao, SettlementRepository
+│   ├── notify/              # DebtReminderNotifier (thông báo nhắc nợ)
+│   └── ui/                  # BalanceFragment, SettlementActivity, SettlementViewModel
+├── statistics/              # Domain THỐNG KÊ
+│   ├── logic/               # StatisticsCalculator
+│   └── ui/                  # StatisticsFragment, CategoryPieChartView (vẽ bằng Canvas)
+├── settings/                # SettingsActivity
+└── splash/                  # SplashActivity
 ```
+
+Layout XML nằm trong `app/src/main/res/layout` (`activity_*`, `fragment_*`, `item_*`, `dialog_*`),
+chuỗi tiếng Việt trong `res/values/strings.xml`.
+
+Các lớp trong `*/logic` là Java thuần, không phụ thuộc Android nên được kiểm thử bằng JUnit
+(`app/src/test`).
 
 ## Cơ sở dữ liệu
 
@@ -60,11 +82,11 @@ Bảng nhóm đặt tên `expense_groups` (theo mục quy tắc đặt tên) đ�
 
 ## Build & chạy
 
-Yêu cầu: Android Studio bản mới (AGP 9.4), JDK 17+, Android SDK Platform 37.1.
+Yêu cầu: Android Studio bản mới (AGP 9.4), JDK 17+, Android SDK Platform 37.1. Mở thư mục dự án bằng Android Studio rồi chạy cấu hình `app`.
 
 ```bash
 ./gradlew assembleDebug        # build APK: app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest    # chạy unit test cho thuật toán chia tiền & tối giản công nợ
+./gradlew testDebugUnitTest    # chạy unit test cho thuật toán chia tiền, tối giản công nợ và thống kê
 ```
 
 > Trên Windows, nếu đường dẫn thư mục dự án có ký tự tiếng Việt, unit test có thể không chạy được
