@@ -24,12 +24,20 @@ public class SettlementViewModel extends ViewModel {
         public final List<Member> members;
         public final List<DebtSuggestion> suggestions;
         public final List<Settlement> history;
+        public final long myId;
 
-        State(Group group, List<Member> members, List<DebtSuggestion> suggestions, List<Settlement> history) {
+        State(Group group, List<Member> members, List<DebtSuggestion> suggestions, List<Settlement> history,
+              long myId) {
             this.group = group;
             this.members = members;
             this.suggestions = suggestions;
             this.history = history;
+            this.myId = myId;
+        }
+
+        /** Chỉ người trả hoặc người nhận của khoản nợ mới được đánh dấu / hoàn tác. */
+        public boolean canEdit(long fromUserId, long toUserId) {
+            return myId == fromUserId || myId == toUserId;
         }
 
         public String memberName(long id) {
@@ -56,7 +64,8 @@ public class SettlementViewModel extends ViewModel {
             List<Settlement> settlements = app.getSettlementRepository().getSettlements(groupId);
             List<DebtSuggestion> suggestions = DebtSimplifier.simplifyDebts(BalanceCalculator.toBalanceMap(
                     BalanceCalculator.calculateNetBalances(members, expenses, settlements)));
-            state.postValue(new State(app.getGroupRepository().getGroup(groupId), members, suggestions, settlements));
+            state.postValue(new State(app.getGroupRepository().getGroup(groupId), members, suggestions, settlements,
+                    app.getMemberRepository().getCurrentUserId()));
         });
     }
 

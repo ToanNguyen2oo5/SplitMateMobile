@@ -84,6 +84,8 @@ public class SettlementActivity extends BaseActivity {
             UiUtils.bindAvatar(row.textAvatar, from, s.getFromUserId());
             row.textLine.setText(getString(R.string.settlement_line, from, to));
             row.textAmount.setText(CurrencyFormatter.format(s.getAmount()));
+            row.buttonSettle.setVisibility(
+                    state.canEdit(s.getFromUserId(), s.getToUserId()) ? View.VISIBLE : View.GONE);
             row.buttonSettle.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.action_mark_settled)
                     .setMessage(getString(R.string.confirm_settle_body, from, to, CurrencyFormatter.format(s.getAmount())))
@@ -102,6 +104,8 @@ public class SettlementActivity extends BaseActivity {
                     state.memberName(h.getFromUserId()), state.memberName(h.getToUserId())));
             row.textDate.setText(DateUtils.formatDate(h.getSettledAt()));
             row.textAmount.setText(CurrencyFormatter.format(h.getAmount()));
+            row.buttonUndo.setVisibility(
+                    state.canEdit(h.getFromUserId(), h.getToUserId()) ? View.VISIBLE : View.GONE);
             row.buttonUndo.setOnClickListener(v -> viewModel.undo(h.getId()));
             binding.containerHistory.addView(row.getRoot());
         }
