@@ -15,7 +15,7 @@ public class MemberRepository {
         this.currentUser = currentUser;
     }
 
-    /** Lấy người dùng hiện tại; tạo mới với [defaultName] nếu chưa có. */
+    /** Lấy người dùng hiện tại; tạo mới với defaultName nếu chưa có. */
     public Member getOrCreateCurrentUser(String defaultName) {
         long id = currentUser.getCurrentUserId();
         Member existing = id > 0 ? memberDao.getUser(id) : null;
@@ -45,9 +45,5 @@ public class MemberRepository {
 
     public void removeFromGroup(long groupId, long userId) {
         memberDao.removeFromGroup(groupId, userId);
-    }
-
-    public MemberDao getDao() {
-        return memberDao;
     }
 }

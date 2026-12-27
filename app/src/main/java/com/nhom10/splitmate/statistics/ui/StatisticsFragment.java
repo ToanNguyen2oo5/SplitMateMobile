@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.nhom10.splitmate.core.ui.UiUtils;
 import com.nhom10.splitmate.core.util.CurrencyFormatter;
@@ -17,8 +18,8 @@ import com.nhom10.splitmate.databinding.FragmentStatisticsBinding;
 import com.nhom10.splitmate.databinding.ItemLegendBinding;
 import com.nhom10.splitmate.databinding.ItemMonthBarBinding;
 import com.nhom10.splitmate.expense.model.Category;
-import com.nhom10.splitmate.group.ui.GroupDetailActivity;
 import com.nhom10.splitmate.group.ui.GroupDetailData;
+import com.nhom10.splitmate.group.ui.GroupDetailViewModel;
 import com.nhom10.splitmate.statistics.logic.StatisticsCalculator;
 
 import java.util.ArrayList;
@@ -26,7 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Tab Thống kê: biểu đồ tròn theo danh mục và tổng chi theo tháng (FR-21, FR-22). */
+/** Tab Thống kê: biểu đồ tròn theo danh mục và tổng chi theo tháng (FR-20, FR-21). */
 public class StatisticsFragment extends Fragment {
     private FragmentStatisticsBinding binding;
 
@@ -39,7 +40,8 @@ public class StatisticsFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        GroupDetailActivity.sharedViewModel(this).getData().observe(getViewLifecycleOwner(), this::render);
+        GroupDetailViewModel viewModel = new ViewModelProvider(requireActivity()).get(GroupDetailViewModel.class);
+        viewModel.getData().observe(getViewLifecycleOwner(), this::render);
     }
 
     private void render(GroupDetailData data) {

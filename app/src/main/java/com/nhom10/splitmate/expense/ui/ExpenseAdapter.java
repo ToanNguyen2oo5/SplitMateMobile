@@ -4,7 +4,6 @@ import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.nhom10.splitmate.R;
@@ -12,34 +11,25 @@ import com.nhom10.splitmate.core.util.CurrencyFormatter;
 import com.nhom10.splitmate.core.util.DateUtils;
 import com.nhom10.splitmate.databinding.ItemExpenseBinding;
 import com.nhom10.splitmate.expense.model.Expense;
+import com.nhom10.splitmate.member.model.Member;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.LongFunction;
+import java.util.function.Consumer;
 
+/** Danh sách khoản chi trong tab Khoản chi. */
 public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.Holder> {
+    private final Consumer<Expense> onClick;
+    private List<Expense> expenses = new ArrayList<>();
+    private List<Member> members = new ArrayList<>();
 
-    public interface OnExpenseClick {
-        void onClick(Expense expense);
+    public ExpenseAdapter(Consumer<Expense> onClick) {
+        this.onClick = onClick;
     }
 
-    private final List<Expense> items = new ArrayList<>();
-    private final OnExpenseClick listener;
-    private LongFunction<String> memberName = id -> "?";
-
-    public ExpenseAdapter(OnExpenseClick listener) {
-        this.listener = listener;
-    }
-
-    public static void addDivider(RecyclerView recyclerView) {
-        recyclerView.addItemDecoration(new DividerItemDecoration(recyclerView.getContext(),
-                DividerItemDecoration.VERTICAL));
-    }
-
-    public void submit(List<Expense> data, LongFunction<String> memberName) {
-        this.memberName = memberName;
-        items.clear();
-        items.addAll(data);
+    public void submit(List<Expense> expenses, List<Member> members) {
+        this.expenses = expenses;
+        this.members = members;
         notifyDataSetChanged();
     }
 
@@ -51,19 +41,20 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.Holder> 
 
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
-        Expense e = items.get(position);
-        ItemExpenseBinding b = holder.binding;
-        b.textCategory.setText(e.getCategory().getEmoji());
-        b.textTitle.setText(e.getTitle());
-        b.textSubtitle.setText(b.getRoot().getContext().getString(R.string.expense_subtitle,
-                memberName.apply(e.getPayerId()), DateUtils.formatDate(e.getExpenseDate())));
-        b.textAmount.setText(CurrencyFormatter.format(e.getAmount()));
-        b.getRoot().setOnClickListener(v -> listener.onClick(e));
+        Expense expense = expenses.get(position);
+        ItemExpenseBinding binding = holder.binding;
+        String payerName = Member.findName(members, expense.getPayerId());
+        binding.textCategory.setText(expense.getCategory().getEmoji());
+        binding.textTitle.setText(expense.getTitle());
+        binding.textSubtitle.setText(holder.itemView.getContext().getString(R.string.expense_subtitle,
+                payerName, DateUtils.formatDate(expense.getExpenseDate())));
+        binding.textAmount.setText(CurrencyFormatter.format(expense.getAmount()));
+        holder.itemView.setOnClickListener(v -> onClick.accept(expense));
     }
 
     @Override
     public int getItemCount() {
-        return items.size();
+        return expenses.size();
     }
 
     static class Holder extends RecyclerView.ViewHolder {

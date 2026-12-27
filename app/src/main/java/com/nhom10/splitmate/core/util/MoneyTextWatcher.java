@@ -4,20 +4,17 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.EditText;
 
+import java.util.function.LongConsumer;
+
 /** Tự động thêm dấu chấm phân cách hàng nghìn khi người dùng nhập số tiền. */
 public class MoneyTextWatcher implements TextWatcher {
-
-    public interface OnAmountChanged {
-        void onAmountChanged(long amount);
-    }
-
     private final EditText editText;
-    private final OnAmountChanged listener;
-    private boolean selfChange;
+    private final LongConsumer onAmountChanged;
+    private boolean formatting;
 
-    public MoneyTextWatcher(EditText editText, OnAmountChanged listener) {
+    public MoneyTextWatcher(EditText editText, LongConsumer onAmountChanged) {
         this.editText = editText;
-        this.listener = listener;
+        this.onAmountChanged = onAmountChanged;
     }
 
     @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -25,15 +22,17 @@ public class MoneyTextWatcher implements TextWatcher {
 
     @Override
     public void afterTextChanged(Editable s) {
-        if (selfChange) return;
-        long amount = CurrencyFormatter.parse(s.toString());
-        String formatted = amount == 0 && s.length() == 0 ? "" : CurrencyFormatter.formatNumber(amount);
-        if (!formatted.equals(s.toString())) {
-            selfChange = true;
+        if (formatting) return; // setText() bên dưới gọi lại hàm này, bỏ qua để không lặp vô hạn
+
+        String typed = s.toString();
+        long amount = CurrencyFormatter.parse(typed);
+        String formatted = typed.isEmpty() ? "" : CurrencyFormatter.formatNumber(amount);
+        if (!formatted.equals(typed)) {
+            formatting = true;
             editText.setText(formatted);
             editText.setSelection(formatted.length());
-            selfChange = false;
+            formatting = false;
         }
-        if (listener != null) listener.onAmountChanged(amount);
+        onAmountChanged.accept(amount);
     }
 }

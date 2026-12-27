@@ -25,32 +25,33 @@ public class GroupDao {
         values.put("title", title);
         values.put("description", description);
         values.put("created_at", createdAt);
-        return db.getWritableDatabase().insertOrThrow(SplitMateDatabase.T_GROUPS, null, values);
+        return db.getWritableDatabase().insertOrThrow("expense_groups", null, values);
     }
 
     public void update(long groupId, String title, String description) {
         ContentValues values = new ContentValues();
         values.put("title", title);
         values.put("description", description);
-        db.getWritableDatabase().update(SplitMateDatabase.T_GROUPS, values, "group_id = ?", args(groupId));
+        db.getWritableDatabase().update("expense_groups", values, "group_id = ?", args(groupId));
     }
 
     public void delete(long groupId) {
-        db.getWritableDatabase().delete(SplitMateDatabase.T_GROUPS, "group_id = ?", args(groupId));
+        db.getWritableDatabase().delete("expense_groups", "group_id = ?", args(groupId));
     }
 
     public List<Group> getAll() {
-        List<Group> result = new ArrayList<>();
-        try (Cursor c = db.getReadableDatabase().rawQuery(
-                "SELECT * FROM " + SplitMateDatabase.T_GROUPS + " ORDER BY created_at DESC", null)) {
-            while (c.moveToNext()) result.add(toGroup(c));
+        List<Group> groups = new ArrayList<>();
+        String sql = "SELECT * FROM expense_groups ORDER BY created_at DESC";
+        try (Cursor c = db.getReadableDatabase().rawQuery(sql, null)) {
+            while (c.moveToNext()) groups.add(toGroup(c));
         }
-        return result;
+        return groups;
     }
 
+    /** Trả về null nếu nhóm không còn. */
     public Group getById(long groupId) {
-        try (Cursor c = db.getReadableDatabase().rawQuery(
-                "SELECT * FROM " + SplitMateDatabase.T_GROUPS + " WHERE group_id = ?", args(groupId))) {
+        String sql = "SELECT * FROM expense_groups WHERE group_id = ?";
+        try (Cursor c = db.getReadableDatabase().rawQuery(sql, args(groupId))) {
             return c.moveToFirst() ? toGroup(c) : null;
         }
     }

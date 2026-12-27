@@ -1,7 +1,9 @@
 package com.nhom10.splitmate.core.ui;
 
+import android.os.Bundle;
 import android.view.View;
 
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -9,31 +11,33 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 
-/** Activity cơ sở: gắn Toolbar, nút quay lại và xử lý vùng hệ thống (edge-to-edge, bàn phím). */
+/** Activity cơ sở: gắn giao diện, thanh tiêu đề và chừa chỗ cho thanh hệ thống, bàn phím. */
 public abstract class BaseActivity extends AppCompatActivity {
 
     @Override
-    protected void onCreate(android.os.Bundle savedInstanceState) {
-        androidx.activity.EdgeToEdge.enable(this);
+    protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
     }
 
-    /** Đệm nội dung tránh thanh trạng thái, thanh điều hướng và bàn phím. */
-    protected void applySystemInsets(View root) {
-        ViewCompat.setOnApplyWindowInsetsListener(root, (v, windowInsets) -> {
-            Insets bars = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
-            v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
-            return WindowInsetsCompat.CONSUMED;
-        });
+    protected void setupScreen(View root, MaterialToolbar toolbar, boolean showBack) {
+        setContentView(root);
+        applySystemInsets(root);
+        setSupportActionBar(toolbar);
+        if (showBack) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+        }
     }
 
-    protected void setupToolbar(MaterialToolbar toolbar, boolean showBack) {
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(showBack);
-        }
-        if (showBack) toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+    /** Đệm nội dung để không bị thanh trạng thái, thanh điều hướng và bàn phím che. */
+    private void applySystemInsets(View root) {
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets keyboard = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, keyboard.bottom));
+            return WindowInsetsCompat.CONSUMED;
+        });
     }
 }

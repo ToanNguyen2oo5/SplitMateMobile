@@ -1,72 +1,55 @@
 package com.nhom10.splitmate.member.ui;
 
+import android.app.Application;
+
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 
 import com.nhom10.splitmate.R;
 import com.nhom10.splitmate.SplitMateApp;
 import com.nhom10.splitmate.core.AppExecutors;
-import com.nhom10.splitmate.member.model.Member;
-import com.nhom10.splitmate.settlement.logic.BalanceCalculator;
 import com.nhom10.splitmate.settlement.model.MemberBalance;
 
 import java.util.List;
 
-public class MembersViewModel extends ViewModel {
-
-    /** Kết quả thao tác xóa: messageRes kèm tên thành viên (nếu cần). */
-    public static class Message {
-        public final int messageRes;
-        public final String name;
-
-        Message(int messageRes, String name) {
-            this.messageRes = messageRes;
-            this.name = name;
-        }
-    }
-
+public class MembersViewModel extends AndroidViewModel {
     private final SplitMateApp app;
-    private final long groupId;
     private final MutableLiveData<List<MemberBalance>> balances = new MutableLiveData<>();
-    private final MutableLiveData<Message> message = new MutableLiveData<>();
-    private long myId = -1;
+    private final MutableLiveData<String> message = new MutableLiveData<>();
+    private final long myId;
 
-    public MembersViewModel(SplitMateApp app, long groupId) {
-        this.app = app;
-        this.groupId = groupId;
+    public MembersViewModel(Application application) {
+        super(application);
+        app = (SplitMateApp) application;
+        myId = app.getMemberRepository().getCurrentUserId();
     }
 
     public LiveData<List<MemberBalance>> getBalances() { return balances; }
-    public LiveData<Message> getMessage() { return message; }
+    /** Thông báo kết quả xóa thành viên. */
+    public LiveData<String> getMessage() { return message; }
     public long getMyId() { return myId; }
 
-    public void load() {
-        AppExecutors.io(() -> {
-            myId = app.getMemberRepository().getCurrentUserId();
-            List<Member> members = app.getMemberRepository().getMembers(groupId);
-            balances.postValue(BalanceCalculator.calculateNetBalances(members,
-                    app.getExpenseRepository().getExpenses(groupId),
-                    app.getSettlementRepository().getSettlements(groupId)));
-        });
+    public void load(long groupId) {
+        AppExecutors.io(() -> balances.postValue(app.getSettlementRepository().getBalances(groupId)));
     }
 
-    public void addMember(String name) {
+    public void addMember(long groupId, String name) {
         AppExecutors.io(() -> {
             app.getMemberRepository().addMember(groupId, name);
-            load();
+            load(groupId);
         });
     }
 
-    public void rename(long userId, String name) {
+    public void rename(long groupId, long userId, String name) {
         AppExecutors.io(() -> {
             app.getMemberRepository().rename(userId, name);
-            load();
+            load(groupId);
         });
     }
 
     /** Chỉ xóa khi số dư bằng 0 và thành viên chưa xuất hiện trong khoản chi / tất toán nào. */
-    public void remove(MemberBalance b) {
+    public void remove(long groupId, MemberBalance b) {
         AppExecutors.io(() -> {
             long id = b.getMember().getId();
             int result;
@@ -80,9 +63,9 @@ public class MembersViewModel extends ViewModel {
             } else {
                 app.getMemberRepository().removeFromGroup(groupId, id);
                 result = R.string.msg_member_removed;
-                load();
+                load(groupId);
             }
-            message.postValue(new Message(result, b.getMember().getName()));
+            message.postValue(app.getString(result, b.getMember().getName()));
         });
     }
 }

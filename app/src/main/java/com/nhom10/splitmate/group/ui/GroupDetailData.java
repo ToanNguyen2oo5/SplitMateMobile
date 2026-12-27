@@ -23,15 +23,4 @@ public class GroupDetailData {
         this.balances = balances;
         this.myId = myId;
     }
-
-    public String memberName(long id) {
-        for (Member m : members) if (m.getId() == id) return m.getName();
-        return "?";
-    }
-
-    public long totalSpent() {
-        long total = 0;
-        for (Expense e : expenses) total += e.getAmount();
-        return total;
-    }
 }

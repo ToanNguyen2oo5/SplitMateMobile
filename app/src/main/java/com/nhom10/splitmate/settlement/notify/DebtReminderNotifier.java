@@ -1,6 +1,8 @@
 package com.nhom10.splitmate.settlement.notify;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -15,7 +17,7 @@ import com.nhom10.splitmate.R;
 
 import java.util.List;
 
-/** Gửi thông báo cục bộ nhắc các khoản nợ cần thanh toán (FR-23). */
+/** Gửi thông báo trên thiết bị, nhắc các khoản nợ cần thanh toán (FR-22). */
 public final class DebtReminderNotifier {
     private static final String CHANNEL_ID = "debt_reminder";
 
@@ -27,29 +29,25 @@ public final class DebtReminderNotifier {
         context.getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
 
+    /** Trước Android 13 không cần xin quyền thông báo. */
     public static boolean canNotify(Context context) {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
-                || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true;
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** Trả về true nếu đã gửi được thông báo. */
-    @SuppressWarnings("MissingPermission")
-    public static boolean notifyDebts(Context context, long groupId, String groupTitle, List<String> lines) {
-        if (!canNotify(context) || lines.isEmpty()) return false;
+    /** Chỉ gọi khi canNotify() trả về true. */
+    @SuppressLint("MissingPermission")
+    public static void notifyDebts(Context context, long groupId, String groupTitle, List<String> lines) {
         NotificationCompat.InboxStyle style = new NotificationCompat.InboxStyle();
         for (String line : lines) style.addLine(line);
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+        Notification notification = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_receipt)
                 .setContentTitle(context.getString(R.string.reminder_title, groupTitle))
                 .setContentText(lines.get(0))
                 .setStyle(style)
-                .setAutoCancel(true);
-        try {
-            NotificationManagerCompat.from(context).notify((int) groupId, builder.build());
-            return true;
-        } catch (SecurityException e) {
-            return false;
-        }
+                .setAutoCancel(true)
+                .build();
+        NotificationManagerCompat.from(context).notify((int) groupId, notification);
     }
 }

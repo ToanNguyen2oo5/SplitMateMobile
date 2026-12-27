@@ -39,8 +39,8 @@ com.nhom10.splitmate
 ├── core/                    # Dùng chung cho mọi domain
 │   ├── database/            # SplitMateDatabase (SQLiteOpenHelper, lược đồ 6 bảng), CursorUtils
 │   ├── session/             # CurrentUserManager (người dùng hiện tại)
-│   ├── ui/                  # BaseActivity, ViewModelFactory, UiUtils, TextInputDialog
-│   ├── util/                # CurrencyFormatter, DateUtils, ShareUtils, MoneyTextWatcher
+│   ├── ui/                  # BaseActivity, UiUtils, TextInputDialog
+│   ├── util/                # CurrencyFormatter, DateUtils, ShareUtils, MoneyTextWatcher, SimpleTextWatcher
 │   └── AppExecutors.java    # Luồng nền cho thao tác SQLite
 ├── group/                   # Domain NHÓM
 │   ├── model/               # Group, GroupSummary

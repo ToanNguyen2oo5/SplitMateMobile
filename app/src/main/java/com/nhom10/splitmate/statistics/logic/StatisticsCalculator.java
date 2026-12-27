@@ -5,12 +5,13 @@ import com.nhom10.splitmate.expense.model.Category;
 import com.nhom10.splitmate.expense.model.Expense;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Tổng hợp chi tiêu theo danh mục và theo tháng (FR-21, FR-22). */
+/** Tổng hợp chi tiêu theo danh mục và theo tháng (FR-20, FR-21). */
 public final class StatisticsCalculator {
     private StatisticsCalculator() { }
 
@@ -33,7 +34,7 @@ public final class StatisticsCalculator {
 
     /** Khóa tháng yyyyMM -> tổng tiền, tháng mới nhất trước. */
     public static Map<Integer, Long> byMonth(List<Expense> expenses) {
-        Map<Integer, Long> sums = new TreeMap<>((a, b) -> Integer.compare(b, a));
+        Map<Integer, Long> sums = new TreeMap<>(Collections.reverseOrder());
         for (Expense e : expenses) sums.merge(DateUtils.monthKey(e.getExpenseDate()), e.getAmount(), Long::sum);
         return sums;
     }

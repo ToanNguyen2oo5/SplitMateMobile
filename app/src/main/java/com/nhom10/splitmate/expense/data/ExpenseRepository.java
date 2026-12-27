@@ -1,9 +1,12 @@
 package com.nhom10.splitmate.expense.data;
 
+import android.net.Uri;
+
 import com.nhom10.splitmate.expense.model.Expense;
 import com.nhom10.splitmate.expense.model.ExpenseSplit;
 
 import java.util.List;
+import java.util.Objects;
 
 /** Repository của domain khoản chi. Các hàm chạy đồng bộ, gọi từ luồng nền. */
 public class ExpenseRepository {
@@ -31,20 +34,24 @@ public class ExpenseRepository {
         if (total != expense.getAmount()) {
             throw new IllegalArgumentException("Tổng phần chia không khớp với số tiền khoản chi");
         }
-        if (expense.getId() != 0) {
-            Expense old = expenseDao.getById(expense.getId());
-            if (old != null && old.getReceiptImagePath() != null
-                    && !old.getReceiptImagePath().equals(expense.getReceiptImagePath())) {
-                receiptStorage.deleteReceipt(old.getReceiptImagePath());
-            }
+
+        // Khi sửa mà đổi hoặc bỏ ảnh hóa đơn thì xóa file ảnh cũ.
+        Expense old = expenseDao.getById(expense.getId());
+        if (old != null && !Objects.equals(old.getReceiptImagePath(), expense.getReceiptImagePath())) {
+            receiptStorage.deleteReceipt(old.getReceiptImagePath());
         }
-        return expenseDao.upsert(expense);
+        return expenseDao.save(expense);
     }
 
     public void deleteExpense(long expenseId) {
         Expense old = expenseDao.getById(expenseId);
         if (old != null) receiptStorage.deleteReceipt(old.getReceiptImagePath());
         expenseDao.delete(expenseId);
+    }
+
+    /** Lưu ảnh hóa đơn vào bộ nhớ ứng dụng; trả về đường dẫn, hoặc null nếu thất bại. */
+    public String saveReceipt(Uri uri) {
+        return receiptStorage.saveReceipt(uri);
     }
 
     /** Xóa ảnh hóa đơn của mọi khoản chi trong nhóm (gọi trước khi xóa nhóm). */
@@ -54,9 +61,5 @@ public class ExpenseRepository {
 
     public boolean isUserInvolved(long groupId, long userId) {
         return expenseDao.isUserInvolved(groupId, userId);
-    }
-
-    public ReceiptStorage getReceiptStorage() {
-        return receiptStorage;
     }
 }

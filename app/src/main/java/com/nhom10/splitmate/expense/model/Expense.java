@@ -1,6 +1,5 @@
 package com.nhom10.splitmate.expense.model;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** Khoản chi (bảng expenses) kèm danh sách phần chia (bảng expense_splits). */
@@ -27,7 +26,7 @@ public class Expense {
         this.splitType = splitType;
         this.receiptImagePath = receiptImagePath;
         this.expenseDate = expenseDate;
-        this.splits = new ArrayList<>(splits);
+        this.splits = splits;
     }
 
     public long getId() { return id; }
@@ -40,9 +39,4 @@ public class Expense {
     public String getReceiptImagePath() { return receiptImagePath; }
     public long getExpenseDate() { return expenseDate; }
     public List<ExpenseSplit> getSplits() { return splits; }
-
-    public Long getShareOf(long userId) {
-        for (ExpenseSplit s : splits) if (s.getUserId() == userId) return s.getOwedShare();
-        return null;
-    }
 }

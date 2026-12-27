@@ -14,11 +14,9 @@ import com.nhom10.splitmate.expense.model.ExpenseSplit;
 import com.nhom10.splitmate.expense.model.SplitType;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
-/** Truy vấn bảng expenses và expense_splits. Ghi khoản chi và phần chia trong một transaction. */
+/** Truy vấn bảng expenses và expense_splits. */
 public class ExpenseDao {
     private final SplitMateDatabase db;
 
@@ -26,34 +24,24 @@ public class ExpenseDao {
         this.db = db;
     }
 
-    /** Thêm mới (id = 0) hoặc cập nhật khoản chi; trả về id. */
-    public long upsert(Expense expense) {
+    /** Thêm mới (id = 0) hoặc cập nhật khoản chi cùng các phần chia trong một transaction; trả về id. */
+    public long save(Expense expense) {
         SQLiteDatabase w = db.getWritableDatabase();
         w.beginTransaction();
         try {
-            ContentValues values = new ContentValues();
-            values.put("group_id", expense.getGroupId());
-            values.put("payer_id", expense.getPayerId());
-            values.put("title", expense.getTitle());
-            values.put("amount", (double) expense.getAmount());
-            values.put("category", expense.getCategory().name());
-            values.put("split_type", expense.getSplitType().name());
-            values.put("receipt_image_uri", expense.getReceiptImagePath());
-            values.put("expense_date", expense.getExpenseDate());
-            long id;
-            if (expense.getId() == 0) {
-                id = w.insertOrThrow(SplitMateDatabase.T_EXPENSES, null, values);
+            long id = expense.getId();
+            if (id == 0) {
+                id = w.insertOrThrow("expenses", null, toValues(expense));
             } else {
-                id = expense.getId();
-                w.update(SplitMateDatabase.T_EXPENSES, values, "expense_id = ?", args(id));
-                w.delete(SplitMateDatabase.T_SPLITS, "expense_id = ?", args(id));
+                w.update("expenses", toValues(expense), "expense_id = ?", args(id));
+                w.delete("expense_splits", "expense_id = ?", args(id));
             }
-            for (ExpenseSplit s : expense.getSplits()) {
-                ContentValues sv = new ContentValues();
-                sv.put("expense_id", id);
-                sv.put("user_id", s.getUserId());
-                sv.put("owed_share", (double) s.getOwedShare());
-                w.insertOrThrow(SplitMateDatabase.T_SPLITS, null, sv);
+            for (ExpenseSplit split : expense.getSplits()) {
+                ContentValues values = new ContentValues();
+                values.put("expense_id", id);
+                values.put("user_id", split.getUserId());
+                values.put("owed_share", split.getOwedShare());
+                w.insertOrThrow("expense_splits", null, values);
             }
             w.setTransactionSuccessful();
             return id;
@@ -63,75 +51,74 @@ public class ExpenseDao {
     }
 
     public void delete(long expenseId) {
-        db.getWritableDatabase().delete(SplitMateDatabase.T_EXPENSES, "expense_id = ?", args(expenseId));
+        db.getWritableDatabase().delete("expenses", "expense_id = ?", args(expenseId));
     }
 
+    /** Khoản chi của nhóm, mới nhất trước. */
     public List<Expense> getByGroup(long groupId) {
-        Map<Long, List<ExpenseSplit>> splits = new HashMap<>();
-        String splitSql = "SELECT s.* FROM " + SplitMateDatabase.T_SPLITS + " s JOIN "
-                + SplitMateDatabase.T_EXPENSES + " e ON e.expense_id = s.expense_id WHERE e.group_id = ? "
-                + "ORDER BY s.split_id";
-        try (Cursor c = db.getReadableDatabase().rawQuery(splitSql, args(groupId))) {
-            while (c.moveToNext()) {
-                long expenseId = CursorUtils.getLong(c, "expense_id");
-                List<ExpenseSplit> list = splits.get(expenseId);
-                if (list == null) {
-                    list = new ArrayList<>();
-                    splits.put(expenseId, list);
-                }
-                list.add(toSplit(c));
-            }
-        }
-        List<Expense> result = new ArrayList<>();
-        String sql = "SELECT * FROM " + SplitMateDatabase.T_EXPENSES
-                + " WHERE group_id = ? ORDER BY expense_date DESC, expense_id DESC";
+        List<Expense> expenses = new ArrayList<>();
+        String sql = "SELECT * FROM expenses WHERE group_id = ? ORDER BY expense_date DESC, expense_id DESC";
         try (Cursor c = db.getReadableDatabase().rawQuery(sql, args(groupId))) {
-            while (c.moveToNext()) {
-                List<ExpenseSplit> list = splits.get(CursorUtils.getLong(c, "expense_id"));
-                result.add(toExpense(c, list == null ? new ArrayList<>() : list));
-            }
+            while (c.moveToNext()) expenses.add(toExpense(c));
         }
-        return result;
+        return expenses;
     }
 
+    /** Trả về null nếu khoản chi không còn. */
     public Expense getById(long expenseId) {
-        List<ExpenseSplit> splits = new ArrayList<>();
-        try (Cursor c = db.getReadableDatabase().rawQuery("SELECT * FROM " + SplitMateDatabase.T_SPLITS
-                + " WHERE expense_id = ? ORDER BY split_id", args(expenseId))) {
-            while (c.moveToNext()) splits.add(toSplit(c));
-        }
-        try (Cursor c = db.getReadableDatabase().rawQuery("SELECT * FROM " + SplitMateDatabase.T_EXPENSES
-                + " WHERE expense_id = ?", args(expenseId))) {
-            return c.moveToFirst() ? toExpense(c, splits) : null;
+        String sql = "SELECT * FROM expenses WHERE expense_id = ?";
+        try (Cursor c = db.getReadableDatabase().rawQuery(sql, args(expenseId))) {
+            return c.moveToFirst() ? toExpense(c) : null;
         }
     }
 
     /** Thành viên có là người trả hoặc người được chia trong khoản chi nào của nhóm không. */
     public boolean isUserInvolved(long groupId, long userId) {
-        String sql = "SELECT 1 FROM " + SplitMateDatabase.T_EXPENSES + " e LEFT JOIN "
-                + SplitMateDatabase.T_SPLITS + " s ON s.expense_id = e.expense_id "
-                + "WHERE e.group_id = ? AND (e.payer_id = ? OR s.user_id = ?) LIMIT 1";
+        String sql = """
+                SELECT 1 FROM expenses
+                LEFT JOIN expense_splits ON expense_splits.expense_id = expenses.expense_id
+                WHERE expenses.group_id = ? AND (expenses.payer_id = ? OR expense_splits.user_id = ?)""";
         try (Cursor c = db.getReadableDatabase().rawQuery(sql, args(groupId, userId, userId))) {
             return c.moveToFirst();
         }
     }
 
-    private ExpenseSplit toSplit(Cursor c) {
-        return new ExpenseSplit(CursorUtils.getLong(c, "user_id"),
-                Math.round(CursorUtils.getDouble(c, "owed_share")));
+    private List<ExpenseSplit> getSplits(long expenseId) {
+        List<ExpenseSplit> splits = new ArrayList<>();
+        String sql = "SELECT * FROM expense_splits WHERE expense_id = ? ORDER BY split_id";
+        try (Cursor c = db.getReadableDatabase().rawQuery(sql, args(expenseId))) {
+            while (c.moveToNext()) {
+                splits.add(new ExpenseSplit(CursorUtils.getLong(c, "user_id"), CursorUtils.getLong(c, "owed_share")));
+            }
+        }
+        return splits;
     }
 
-    private Expense toExpense(Cursor c, List<ExpenseSplit> splits) {
+    private ContentValues toValues(Expense expense) {
+        ContentValues values = new ContentValues();
+        values.put("group_id", expense.getGroupId());
+        values.put("payer_id", expense.getPayerId());
+        values.put("title", expense.getTitle());
+        values.put("amount", expense.getAmount());
+        values.put("category", expense.getCategory().name());
+        values.put("split_type", expense.getSplitType().name());
+        values.put("receipt_image_uri", expense.getReceiptImagePath());
+        values.put("expense_date", expense.getExpenseDate());
+        return values;
+    }
+
+    private Expense toExpense(Cursor c) {
+        long id = CursorUtils.getLong(c, "expense_id");
         return new Expense(
-                CursorUtils.getLong(c, "expense_id"),
+                id,
                 CursorUtils.getLong(c, "group_id"),
                 CursorUtils.getLong(c, "payer_id"),
                 CursorUtils.getString(c, "title"),
-                Math.round(CursorUtils.getDouble(c, "amount")),
-                Category.fromName(CursorUtils.getString(c, "category")),
-                SplitType.fromName(CursorUtils.getString(c, "split_type")),
+                CursorUtils.getLong(c, "amount"),
+                Category.valueOf(CursorUtils.getString(c, "category")),
+                SplitType.valueOf(CursorUtils.getString(c, "split_type")),
                 CursorUtils.getString(c, "receipt_image_uri"),
                 CursorUtils.getLong(c, "expense_date"),
-                splits);
+                getSplits(id));
     }
 }

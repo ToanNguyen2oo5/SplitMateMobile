@@ -16,7 +16,7 @@ import com.nhom10.splitmate.settlement.data.SettlementDao;
 import com.nhom10.splitmate.settlement.data.SettlementRepository;
 import com.nhom10.splitmate.settlement.notify.DebtReminderNotifier;
 
-/** Application: khởi tạo CSDL và các Repository dùng chung (service locator đơn giản). */
+/** Application: tạo CSDL và các Repository dùng chung cho toàn ứng dụng. */
 public class SplitMateApp extends Application {
     private GroupRepository groupRepository;
     private MemberRepository memberRepository;
@@ -26,12 +26,15 @@ public class SplitMateApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        SplitMateDatabase db = SplitMateDatabase.getInstance(this);
+        SplitMateDatabase db = new SplitMateDatabase(this);
         MemberDao memberDao = new MemberDao(db);
+        ExpenseDao expenseDao = new ExpenseDao(db);
+
         memberRepository = new MemberRepository(memberDao, new CurrentUserManager(this));
         groupRepository = new GroupRepository(db, new GroupDao(db), memberDao);
-        expenseRepository = new ExpenseRepository(new ExpenseDao(db), new ReceiptStorage(this));
-        settlementRepository = new SettlementRepository(new SettlementDao(db));
+        expenseRepository = new ExpenseRepository(expenseDao, new ReceiptStorage(this));
+        settlementRepository = new SettlementRepository(new SettlementDao(db), memberDao, expenseDao);
+
         DebtReminderNotifier.createChannel(this);
     }
 

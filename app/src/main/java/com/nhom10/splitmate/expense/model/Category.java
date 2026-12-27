@@ -18,12 +18,6 @@ public enum Category {
         this.emoji = emoji;
     }
 
-    public String getLabel() { return label; }
     public String getEmoji() { return emoji; }
     public String getDisplayName() { return emoji + " " + label; }
-
-    public static Category fromName(String name) {
-        for (Category c : values()) if (c.name().equals(name)) return c;
-        return OTHER;
-    }
 }

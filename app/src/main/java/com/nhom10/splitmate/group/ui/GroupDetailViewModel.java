@@ -1,23 +1,19 @@
 package com.nhom10.splitmate.group.ui;
 
+import android.app.Application;
+
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 
 import com.nhom10.splitmate.SplitMateApp;
 import com.nhom10.splitmate.core.AppExecutors;
 import com.nhom10.splitmate.expense.model.Category;
-import com.nhom10.splitmate.expense.model.Expense;
 import com.nhom10.splitmate.group.model.Group;
-import com.nhom10.splitmate.member.model.Member;
-import com.nhom10.splitmate.settlement.logic.BalanceCalculator;
-
-import java.util.List;
 
 /** ViewModel dùng chung giữa GroupDetailActivity và các Fragment tab. */
-public class GroupDetailViewModel extends ViewModel {
+public class GroupDetailViewModel extends AndroidViewModel {
     private final SplitMateApp app;
-    private final long groupId;
     private final MutableLiveData<GroupDetailData> data = new MutableLiveData<>();
     private final MutableLiveData<Boolean> deleted = new MutableLiveData<>(false);
 
@@ -25,9 +21,9 @@ public class GroupDetailViewModel extends ViewModel {
     private Category categoryFilter;
     private Integer monthFilter;
 
-    public GroupDetailViewModel(SplitMateApp app, long groupId) {
-        this.app = app;
-        this.groupId = groupId;
+    public GroupDetailViewModel(Application application) {
+        super(application);
+        app = (SplitMateApp) application;
     }
 
     public LiveData<GroupDetailData> getData() { return data; }
@@ -35,33 +31,33 @@ public class GroupDetailViewModel extends ViewModel {
 
     public Category getCategoryFilter() { return categoryFilter; }
     public Integer getMonthFilter() { return monthFilter; }
-    public void setCategoryFilter(Category c) { categoryFilter = c; }
-    public void setMonthFilter(Integer m) { monthFilter = m; }
+    public void setCategoryFilter(Category category) { categoryFilter = category; }
+    public void setMonthFilter(Integer month) { monthFilter = month; }
 
-    public void load() {
+    public void load(long groupId) {
         AppExecutors.io(() -> {
             Group group = app.getGroupRepository().getGroup(groupId);
             if (group == null) {
                 deleted.postValue(true);
                 return;
             }
-            List<Member> members = app.getMemberRepository().getMembers(groupId);
-            List<Expense> expenses = app.getExpenseRepository().getExpenses(groupId);
-            data.postValue(new GroupDetailData(group, members, expenses,
-                    BalanceCalculator.calculateNetBalances(members, expenses,
-                            app.getSettlementRepository().getSettlements(groupId)),
+            data.postValue(new GroupDetailData(
+                    group,
+                    app.getMemberRepository().getMembers(groupId),
+                    app.getExpenseRepository().getExpenses(groupId),
+                    app.getSettlementRepository().getBalances(groupId),
                     app.getMemberRepository().getCurrentUserId()));
         });
     }
 
-    public void updateGroup(String title, String description) {
+    public void updateGroup(long groupId, String title, String description) {
         AppExecutors.io(() -> {
             app.getGroupRepository().updateGroup(groupId, title, description);
-            load();
+            load(groupId);
         });
     }
 
-    public void deleteGroup() {
+    public void deleteGroup(long groupId) {
         AppExecutors.io(() -> {
             app.getExpenseRepository().deleteReceiptsOfGroup(groupId);
             app.getGroupRepository().deleteGroup(groupId);

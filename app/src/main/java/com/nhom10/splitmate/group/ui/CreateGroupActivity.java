@@ -8,99 +8,82 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.chip.Chip;
 import com.nhom10.splitmate.R;
-import com.nhom10.splitmate.SplitMateApp;
 import com.nhom10.splitmate.core.ui.BaseActivity;
-import com.nhom10.splitmate.core.ui.ViewModelFactory;
+import com.nhom10.splitmate.core.ui.UiUtils;
 import com.nhom10.splitmate.databinding.ActivityCreateGroupBinding;
+import com.nhom10.splitmate.member.model.Member;
 
 /** Màn hình 2 – Tạo nhóm và khai báo thành viên ban đầu (chỉ cần nhập tên). */
 public class CreateGroupActivity extends BaseActivity {
     private ActivityCreateGroupBinding binding;
     private CreateGroupViewModel viewModel;
-    private String myName = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityCreateGroupBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
-        applySystemInsets(binding.root);
-        setupToolbar(binding.toolbar, true);
+        setupScreen(binding.getRoot(), binding.toolbar, true);
 
-        SplitMateApp app = SplitMateApp.from(this);
-        String defaultName = getString(R.string.default_me_name);
-        viewModel = new ViewModelProvider(this,
-                new ViewModelFactory<>(() -> new CreateGroupViewModel(app, defaultName)))
-                .get(CreateGroupViewModel.class);
-
-        viewModel.getMe().observe(this, me -> {
-            myName = me.getName();
-            renderChips();
-        });
+        viewModel = new ViewModelProvider(this).get(CreateGroupViewModel.class);
+        viewModel.getMe().observe(this, me -> renderChips());
         viewModel.getMemberNames().observe(this, names -> renderChips());
         viewModel.getCreatedGroupId().observe(this, id -> {
-            if (id == null) return;
             startActivity(GroupDetailActivity.newIntent(this, id));
             finish();
         });
         viewModel.getSaveFailed().observe(this, failed -> {
-            if (Boolean.TRUE.equals(failed)) {
-                binding.buttonCreate.setEnabled(true);
-                Toast.makeText(this, R.string.error_save_failed, Toast.LENGTH_SHORT).show();
-            }
+            if (!failed) return;
+            binding.buttonCreate.setEnabled(true);
+            Toast.makeText(this, R.string.error_save_failed, Toast.LENGTH_SHORT).show();
         });
 
         binding.buttonAddMember.setOnClickListener(v -> addMember());
         binding.editMember.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                addMember();
-                return true;
-            }
-            return false;
+            if (actionId != EditorInfo.IME_ACTION_DONE) return false;
+            addMember();
+            return true;
         });
         binding.buttonCreate.setOnClickListener(v -> save());
     }
 
     private void addMember() {
-        String name = text(binding.editMember);
-        if (viewModel.addMember(name)) {
+        String name = UiUtils.textOf(binding.editMember);
+        if (name.isEmpty() || viewModel.addMember(name)) {
             binding.editMember.setText("");
             binding.layoutMember.setError(null);
         } else {
-            binding.layoutMember.setError(getString(R.string.error_member_duplicate, name.trim()));
+            binding.layoutMember.setError(getString(R.string.error_member_duplicate, name));
         }
     }
 
+    /** Mỗi thành viên là một Chip; chip của mình đứng đầu và không xóa được. */
     private void renderChips() {
         binding.chipGroupMembers.removeAllViews();
-        if (!myName.isEmpty()) {
-            Chip me = new Chip(this);
-            me.setText(getString(R.string.label_you_suffix, myName));
-            binding.chipGroupMembers.addView(me);
-        }
+        Member me = viewModel.getMe().getValue();
+        if (me != null) addChip(getString(R.string.label_you_suffix, me.getName()));
         for (String name : viewModel.getMemberNames().getValue()) {
-            Chip chip = new Chip(this);
-            chip.setText(name);
+            Chip chip = addChip(name);
             chip.setCloseIconVisible(true);
             chip.setOnCloseIconClickListener(v -> viewModel.removeMember(name));
-            binding.chipGroupMembers.addView(chip);
         }
+    }
+
+    private Chip addChip(String text) {
+        Chip chip = new Chip(this);
+        chip.setText(text);
+        binding.chipGroupMembers.addView(chip);
+        return chip;
     }
 
     private void save() {
-        String title = text(binding.editTitle);
-        if (title.trim().isEmpty()) {
+        String title = UiUtils.textOf(binding.editTitle);
+        if (title.isEmpty()) {
             binding.layoutTitle.setError(getString(R.string.error_group_name_required));
             return;
         }
         binding.layoutTitle.setError(null);
-        // Thêm luôn tên đang gõ dở (nếu có) để người dùng không bị mất.
-        if (!text(binding.editMember).trim().isEmpty()) addMember();
+        addMember(); // thêm luôn tên đang gõ dở (nếu có) để người dùng không bị mất
         binding.buttonCreate.setEnabled(false);
-        viewModel.save(title, text(binding.editDescription));
-    }
-
-    private static String text(android.widget.EditText edit) {
-        return edit.getText() == null ? "" : edit.getText().toString();
+        viewModel.save(title, UiUtils.textOf(binding.editDescription));
     }
 }

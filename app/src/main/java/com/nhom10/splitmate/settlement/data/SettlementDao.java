@@ -21,45 +21,47 @@ public class SettlementDao {
         this.db = db;
     }
 
-    public long insert(long groupId, long fromUserId, long toUserId, long amount,
+    public void insert(long groupId, long fromUserId, long toUserId, long amount,
                        SettlementStatus status, long settledAt) {
         ContentValues values = new ContentValues();
         values.put("group_id", groupId);
         values.put("from_user_id", fromUserId);
         values.put("to_user_id", toUserId);
-        values.put("amount", (double) amount);
+        values.put("amount", amount);
         values.put("status", status.name());
         values.put("settled_at", settledAt);
-        return db.getWritableDatabase().insertOrThrow(SplitMateDatabase.T_SETTLEMENTS, null, values);
+        db.getWritableDatabase().insertOrThrow("settlements", null, values);
     }
 
     public void delete(long settlementId) {
-        db.getWritableDatabase().delete(SplitMateDatabase.T_SETTLEMENTS, "settlement_id = ?", args(settlementId));
+        db.getWritableDatabase().delete("settlements", "settlement_id = ?", args(settlementId));
     }
 
     public List<Settlement> getByGroup(long groupId) {
-        List<Settlement> result = new ArrayList<>();
-        try (Cursor c = db.getReadableDatabase().rawQuery("SELECT * FROM " + SplitMateDatabase.T_SETTLEMENTS
-                + " WHERE group_id = ? ORDER BY settled_at DESC", args(groupId))) {
-            while (c.moveToNext()) {
-                result.add(new Settlement(
-                        CursorUtils.getLong(c, "settlement_id"),
-                        CursorUtils.getLong(c, "group_id"),
-                        CursorUtils.getLong(c, "from_user_id"),
-                        CursorUtils.getLong(c, "to_user_id"),
-                        Math.round(CursorUtils.getDouble(c, "amount")),
-                        SettlementStatus.fromName(CursorUtils.getString(c, "status")),
-                        CursorUtils.getLong(c, "settled_at")));
-            }
+        List<Settlement> settlements = new ArrayList<>();
+        String sql = "SELECT * FROM settlements WHERE group_id = ? ORDER BY settled_at DESC";
+        try (Cursor c = db.getReadableDatabase().rawQuery(sql, args(groupId))) {
+            while (c.moveToNext()) settlements.add(toSettlement(c));
         }
-        return result;
+        return settlements;
     }
 
+    /** Thành viên đã từng trả nợ hoặc nhận nợ trong nhóm chưa. */
     public boolean isUserInvolved(long groupId, long userId) {
-        try (Cursor c = db.getReadableDatabase().rawQuery("SELECT 1 FROM " + SplitMateDatabase.T_SETTLEMENTS
-                + " WHERE group_id = ? AND (from_user_id = ? OR to_user_id = ?) LIMIT 1",
-                args(groupId, userId, userId))) {
+        String sql = "SELECT 1 FROM settlements WHERE group_id = ? AND (from_user_id = ? OR to_user_id = ?)";
+        try (Cursor c = db.getReadableDatabase().rawQuery(sql, args(groupId, userId, userId))) {
             return c.moveToFirst();
         }
+    }
+
+    private Settlement toSettlement(Cursor c) {
+        return new Settlement(
+                CursorUtils.getLong(c, "settlement_id"),
+                CursorUtils.getLong(c, "group_id"),
+                CursorUtils.getLong(c, "from_user_id"),
+                CursorUtils.getLong(c, "to_user_id"),
+                CursorUtils.getLong(c, "amount"),
+                SettlementStatus.valueOf(CursorUtils.getString(c, "status")),
+                CursorUtils.getLong(c, "settled_at"));
     }
 }

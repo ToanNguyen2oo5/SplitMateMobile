@@ -12,19 +12,16 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.nhom10.splitmate.R;
-import com.nhom10.splitmate.SplitMateApp;
 import com.nhom10.splitmate.core.ui.BaseActivity;
 import com.nhom10.splitmate.core.ui.UiUtils;
-import com.nhom10.splitmate.core.ui.ViewModelFactory;
 import com.nhom10.splitmate.core.util.CurrencyFormatter;
 import com.nhom10.splitmate.core.util.DateUtils;
 import com.nhom10.splitmate.databinding.ActivityExpenseDetailBinding;
 import com.nhom10.splitmate.databinding.ItemPersonAmountBinding;
 import com.nhom10.splitmate.expense.model.Expense;
 import com.nhom10.splitmate.expense.model.ExpenseSplit;
-import com.nhom10.splitmate.expense.model.SplitType;
+import com.nhom10.splitmate.member.model.Member;
 
 import java.util.Locale;
 
@@ -34,6 +31,7 @@ public class ExpenseDetailActivity extends BaseActivity {
 
     private ActivityExpenseDetailBinding binding;
     private ExpenseDetailViewModel viewModel;
+    private long expenseId;
 
     public static Intent newIntent(Context context, long expenseId) {
         return new Intent(context, ExpenseDetailActivity.class).putExtra(EXTRA_EXPENSE_ID, expenseId);
@@ -43,51 +41,57 @@ public class ExpenseDetailActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityExpenseDetailBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
-        applySystemInsets(binding.root);
-        setupToolbar(binding.toolbar, true);
+        setupScreen(binding.getRoot(), binding.toolbar, true);
 
-        long expenseId = getIntent().getLongExtra(EXTRA_EXPENSE_ID, 0);
-        SplitMateApp app = SplitMateApp.from(this);
-        viewModel = new ViewModelProvider(this,
-                new ViewModelFactory<>(() -> new ExpenseDetailViewModel(app, expenseId)))
-                .get(ExpenseDetailViewModel.class);
+        expenseId = getIntent().getLongExtra(EXTRA_EXPENSE_ID, 0);
+        viewModel = new ViewModelProvider(this).get(ExpenseDetailViewModel.class);
         viewModel.getExpense().observe(this, this::render);
-        viewModel.getMissing().observe(this, missing -> {
-            if (Boolean.TRUE.equals(missing)) finish();
+        viewModel.getDeleted().observe(this, deleted -> {
+            if (deleted) finish();
         });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        viewModel.load();
+        viewModel.load(expenseId);
     }
 
-    private void render(Expense e) {
+    private void render(Expense expense) {
+        String payerName = Member.findName(viewModel.getMembers(), expense.getPayerId());
+        int splitTypeName = switch (expense.getSplitType()) {
+            case EQUAL -> R.string.split_equal;
+            case PERCENTAGE -> R.string.split_percentage;
+            case CUSTOM_AMOUNT -> R.string.split_custom;
+        };
         binding.content.setVisibility(View.VISIBLE);
-        binding.textCategory.setText(e.getCategory().getDisplayName());
-        binding.textTitle.setText(e.getTitle());
-        binding.textAmount.setText(CurrencyFormatter.format(e.getAmount()));
-        binding.textPayer.setText(getString(R.string.detail_payer, viewModel.memberName(e.getPayerId())));
-        binding.textDate.setText(getString(R.string.detail_date, DateUtils.formatDate(e.getExpenseDate())));
-        int typeRes = e.getSplitType() == SplitType.PERCENTAGE ? R.string.split_percentage
-                : e.getSplitType() == SplitType.CUSTOM_AMOUNT ? R.string.split_custom : R.string.split_equal;
-        binding.textSplitType.setText(getString(R.string.detail_split_type, getString(typeRes)));
+        binding.textCategory.setText(expense.getCategory().getDisplayName());
+        binding.textTitle.setText(expense.getTitle());
+        binding.textAmount.setText(CurrencyFormatter.format(expense.getAmount()));
+        binding.textPayer.setText(getString(R.string.detail_payer, payerName));
+        binding.textDate.setText(getString(R.string.detail_date, DateUtils.formatDate(expense.getExpenseDate())));
+        binding.textSplitType.setText(getString(R.string.detail_split_type, getString(splitTypeName)));
+        renderReceipt(expense.getReceiptImagePath());
+        renderSplits(expense);
+    }
 
-        Bitmap bitmap = e.getReceiptImagePath() == null ? null : BitmapFactory.decodeFile(e.getReceiptImagePath());
-        binding.imageReceipt.setVisibility(bitmap == null ? View.GONE : View.VISIBLE);
-        if (bitmap != null) binding.imageReceipt.setImageBitmap(bitmap);
+    private void renderReceipt(String path) {
+        Bitmap image = path == null ? null : BitmapFactory.decodeFile(path);
+        binding.imageReceipt.setImageBitmap(image);
+        binding.imageReceipt.setVisibility(image == null ? View.GONE : View.VISIBLE);
+    }
 
+    private void renderSplits(Expense expense) {
         binding.containerSplits.removeAllViews();
-        for (ExpenseSplit s : e.getSplits()) {
+        for (ExpenseSplit split : expense.getSplits()) {
             ItemPersonAmountBinding row = ItemPersonAmountBinding.inflate(getLayoutInflater(),
                     binding.containerSplits, false);
-            String name = viewModel.memberName(s.getUserId());
-            UiUtils.bindAvatar(row.textAvatar, name, s.getUserId());
+            String name = Member.findName(viewModel.getMembers(), split.getUserId());
+            double percent = split.getOwedShare() * 100.0 / expense.getAmount();
+            UiUtils.bindAvatar(row.textAvatar, name, split.getUserId());
             row.textName.setText(name);
-            row.textSubtitle.setText(String.format(Locale.US, "%.1f%%", s.getOwedShare() * 100.0 / e.getAmount()));
-            row.textAmount.setText(CurrencyFormatter.format(s.getOwedShare()));
+            row.textSubtitle.setText(String.format(Locale.US, "%.1f%%", percent));
+            row.textAmount.setText(CurrencyFormatter.format(split.getOwedShare()));
             binding.containerSplits.addView(row.getRoot());
         }
     }
@@ -100,21 +104,17 @@ public class ExpenseDetailActivity extends BaseActivity {
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        Expense e = viewModel.getExpense().getValue();
-        if (e == null) return super.onOptionsItemSelected(item);
+        Expense expense = viewModel.getExpense().getValue();
+        if (expense == null) return super.onOptionsItemSelected(item); // chưa tải xong
+
         if (item.getItemId() == R.id.action_edit) {
-            startActivity(AddExpenseActivity.newIntent(this, e.getGroupId(), e.getId()));
-            return true;
+            startActivity(AddExpenseActivity.newIntent(this, expense.getGroupId(), expenseId));
+        } else if (item.getItemId() == R.id.action_delete) {
+            UiUtils.confirm(this, R.string.confirm_delete_expense_title, getString(R.string.confirm_delete_expense_body),
+                    R.string.action_delete, () -> viewModel.delete(expenseId));
+        } else {
+            return super.onOptionsItemSelected(item);
         }
-        if (item.getItemId() == R.id.action_delete) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.confirm_delete_expense_title)
-                    .setMessage(R.string.confirm_delete_expense_body)
-                    .setPositiveButton(R.string.action_delete, (d, w) -> viewModel.delete())
-                    .setNegativeButton(R.string.action_cancel, null)
-                    .show();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
+        return true;
     }
 }
